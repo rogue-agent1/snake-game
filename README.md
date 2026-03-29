@@ -1,7 +1,14 @@
 # snake-game
-Terminal snake game using curses. Zero dependencies.
+
+Terminal snake game engine
+
 ## Usage
+
 ```bash
-python3 snake_game.py
-# Arrow keys to move, q to quit
+python3 snake_game.py --help
 ```
+
+## Features
+
+- Zero dependencies (Python 3.8+)
+- Single file implementation

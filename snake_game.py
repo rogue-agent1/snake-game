@@ -1,42 +1,53 @@
 #!/usr/bin/env python3
-"""Terminal snake game using curses."""
-import curses, random, time
+"""snake_game - Snake game simulation."""
+import sys, argparse, json, random
 
-def main(stdscr):
-    curses.curs_set(0)
-    sh, sw = stdscr.getmaxyx()
-    w = curses.newwin(sh, sw, 0, 0)
-    w.keypad(1)
-    w.timeout(100)
-    snk_x = sw//4; snk_y = sh//2
-    snake = [[snk_y, snk_x],[snk_y, snk_x-1],[snk_y, snk_x-2]]
-    food = [sh//2, sw//2]; w.addch(food[0], food[1], '●')
-    key = curses.KEY_RIGHT; score = 0
-    while True:
-        nk = w.getch()
-        key = nk if nk != -1 else key
-        if key == curses.KEY_DOWN: ny, nx = snake[0][0]+1, snake[0][1]
-        elif key == curses.KEY_UP: ny, nx = snake[0][0]-1, snake[0][1]
-        elif key == curses.KEY_LEFT: ny, nx = snake[0][0], snake[0][1]-1
-        elif key == curses.KEY_RIGHT: ny, nx = snake[0][0], snake[0][1]+1
-        elif key == ord('q'): break
-        else: continue
-        if ny in [0, sh-1] or nx in [0, sw-1] or [ny, nx] in snake:
-            w.addstr(sh//2, sw//2-5, f'GAME OVER! Score: {score}')
-            w.timeout(-1); w.getch(); break
-        snake.insert(0, [ny, nx])
-        if [ny, nx] == food:
-            score += 1
-            food = None
-            while food is None:
-                nf = [random.randint(1,sh-2), random.randint(1,sw-2)]
-                food = nf if nf not in snake else None
-            w.addch(food[0], food[1], '●')
+class Snake:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.snake = [(w//2, h//2)]
+        self.direction = (1, 0)
+        self.food = self._place_food()
+        self.score = 0; self.alive = True
+    def _place_food(self):
+        while True:
+            pos = (random.randint(0, self.w-1), random.randint(0, self.h-1))
+            if pos not in self.snake: return pos
+    def step(self, direction=None):
+        if direction: self.direction = direction
+        hx, hy = self.snake[0]
+        dx, dy = self.direction
+        new_head = ((hx+dx) % self.w, (hy+dy) % self.h)
+        if new_head in self.snake[:-1]:
+            self.alive = False; return
+        self.snake.insert(0, new_head)
+        if new_head == self.food:
+            self.score += 1; self.food = self._place_food()
         else:
-            tail = snake.pop()
-            w.addch(tail[0], tail[1], ' ')
-        w.addch(snake[0][0], snake[0][1], '█')
-        w.addstr(0, 2, f' Score: {score} ')
+            self.snake.pop()
+    def simulate(self, steps=100):
+        dirs = [(1,0),(0,1),(-1,0),(0,-1)]
+        for _ in range(steps):
+            if not self.alive: break
+            if random.random() < 0.3:
+                self.direction = random.choice(dirs)
+            self.step()
+        return {"score": self.score, "length": len(self.snake), "alive": self.alive, "steps_taken": _+1 if not self.alive else steps}
 
-if __name__ == '__main__':
-    curses.wrapper(main)
+def main():
+    p = argparse.ArgumentParser(description="Snake game sim")
+    p.add_argument("--width", type=int, default=20)
+    p.add_argument("--height", type=int, default=15)
+    p.add_argument("--steps", type=int, default=200)
+    p.add_argument("--games", type=int, default=1)
+    p.add_argument("--seed", type=int)
+    args = p.parse_args()
+    if args.seed: random.seed(args.seed)
+    results = []
+    for _ in range(args.games):
+        s = Snake(args.width, args.height)
+        results.append(s.simulate(args.steps))
+    avg_score = sum(r["score"] for r in results) / len(results)
+    print(json.dumps({"games": len(results), "avg_score": round(avg_score, 1), "best": max(r["score"] for r in results), "results": results[:10]}, indent=2))
+
+if __name__ == "__main__": main()

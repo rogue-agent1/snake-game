@@ -1,14 +1,9 @@
 # snake-game
 
-Terminal snake game engine
+Snake game state machine (non-interactive). Zero-dependency, single-file Python CLI.
 
 ## Usage
 
 ```bash
 python3 snake_game.py --help
 ```
-
-## Features
-
-- Zero dependencies (Python 3.8+)
-- Single file implementation
